@@ -54,20 +54,44 @@ SuperTokens.init({
 // Express App Setup
 const app = express();
 
-// Enable CORS
+
+const allowedOrigins = [
+  "https://sharelinks-one.vercel.app",
+];
+
 app.use(
   cors({
-    origin: "https://sharelinks-one.vercel.app",
+    origin: function (origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Origin not allowed by CORS"));
+    },
     credentials: true,
-    allowedHeaders: ["content-type", ...SuperTokens.getAllCORSHeaders()],
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: [
+      "Content-Type",
+      ...SuperTokens.getAllCORSHeaders(),
+    ],
+    optionsSuccessStatus: 204,
   })
 );
 
-// SuperTokens middleware
+// Handle preflight requests
+app.options("*", cors({
+  origin: "https://sharelinks-one.vercel.app",
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: [
+    "Content-Type",
+    ...SuperTokens.getAllCORSHeaders(),
+  ],
+}));
+
+// SuperTokens middleware must come after CORS
 app.use(middleware());
 
-// Middleware to parse JSON request bodies
 app.use(express.json());
 
 // Scrape route with enhanced error handling
